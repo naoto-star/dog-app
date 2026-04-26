@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dog Feeding Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f0eb;
+      min-height: 100vh;
+      padding: 24px 16px;
+      color: #2d2d2d;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    header h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #3b2f2f;
+    }
+    header p {
+      font-size: 0.85rem;
+      color: #7a6a5a;
+      margin-top: 4px;
+    }
+
+    .container { max-width: 480px; margin: 0 auto; }
+
+    /* Dog selector */
+    .dog-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .dog-chip {
+      padding: 7px 16px;
+      border-radius: 20px;
+      border: 2px solid #c9b8a8;
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #5a4a3a;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .dog-chip:hover { border-color: #a07850; }
+    .dog-chip.active {
+      background: #a07850;
+      border-color: #a07850;
+      color: #fff;
+    }
+    .btn-add-dog {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 2px dashed #c9b8a8;
+      background: transparent;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: #7a6a5a;
+      transition: all .15s;
+    }
+    .btn-add-dog:hover { border-color: #a07850; color: #a07850; }
+
+    /* Add dog inline form */
+    .add-dog-form {
+      display: none;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .add-dog-form.open { display: flex; }
+    .add-dog-form input {
+      flex: 1;
+      padding: 9px 14px;
+      border: 2px solid #c9b8a8;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+      background: #fff;
+    }
+    .add-dog-form input:focus { border-color: #a07850; }
+    .add-dog-form button {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .btn-confirm { background: #a07850; color: #fff; }
+    .btn-cancel  { background: #e0d4c8; color: #5a4a3a; }
+
+    /* Card */
+    .card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.07);
+      margin-bottom: 20px;
+    }
+
+    .card-dog-name {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #3b2f2f;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-date {
+      font-size: 0.8rem;
+      color: #9a8a7a;
+      margin-bottom: 20px;
+    }
+
+    /* Meal buttons */
+    .meals { display: flex; flex-direction: column; gap: 12px; }
+
+    .meal-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .meal-btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: 13px;
+      border: 2px solid #e0d4c8;
+      background: #faf7f4;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #5a4a3a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all .15s;
+    }
+    .meal-btn:hover { border-color: #a07850; }
+    .meal-btn.fed {
+      background: #edf7ed;
+      border-color: #6abf69;
+      color: #2d6a2d;
+    }
+    .meal-left { display: flex; align-items: center; gap: 10px; }
+    .meal-icon { font-size: 1.3rem; }
+    .meal-label { font-size: 0.95rem; font-weight: 600; }
+    .meal-time  { font-size: 0.72rem; font-weight: 400; color: #9a8a7a; }
+    .meal-status {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #9a8a7a;
+    }
+    .meal-btn.fed .meal-status { color: #4a9e4a; }
+    .meal-btn.fed .meal-time   { color: #4a9e4a; }
+
+    .btn-undo {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1.5px solid #e0d4c8;
+      background: transparent;
+      cursor: pointer;
+      font-size: 0.78rem;
+      color: #9a8a7a;
+      white-space: nowrap;
+      transition: all .15s;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .btn-undo.visible { opacity: 1; pointer-events: auto; }
+    .btn-undo:hover { border-color: #c07050; color: #c07050; }
+
+    /* Summary bar */
+    .summary {
+      display: flex;
+      gap: 8px;
+      margin-top: 20px;
+      justify-content: center;
+    }
+    .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #e0d4c8;
+    }
+    .dot.fed { background: #6abf69; }
+
+    /* History */
+    .history-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: #9a8a7a;
+      margin-bottom: 12px;
+    }
+    .history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0e8e0;
+      font-size: 0.83rem;
+    }
+    .history-row:last-child { border-bottom: none; }
+    .history-date { color: #7a6a5a; }
+    .history-pills { display: flex; gap: 5px; }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #e0d4c8;
+      color: #7a6a5a;
+    }
+    .pill.fed { background: #d4edda; color: #2d6a2d; }
+
+    /* No dog state */
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: #9a8a7a;
+    }
+    .empty .icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty p { font-size: 0.9rem; }
+
+    /* Remove dog */
+    .btn-remove {
+      font-size: 0.72rem;
+      color: #c07050;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      margin-left: auto;
+    }
+    .btn-remove:hover { background: #fdf0ea; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🐾 Dog Feeding</h1>
+    <p id="today-label"></p>
+  </header>
+
+  <div class="dog-bar" id="dog-bar"></div>
+  <div class="add-dog-form" id="add-dog-form">
+    <input id="dog-name-input" type="text" placeholder="Dog's name…" maxlength="24">
+    <button class="btn-confirm" onclick="confirmAddDog()">Add</button>
+    <button class="btn-cancel"  onclick="cancelAddDog()">Cancel</button>
+  </div>
+
+  <div id="main-content"></div>
+</div>
+
+<script>
+  const MEALS = [
+    { key: 'morning', label: 'Morning',  icon: '🌅', hint: 'Breakfast' },
+    { key: 'lunch',   label: 'Lunch',    icon: '☀️',  hint: 'Midday' },
+    { key: 'dinner',  label: 'Dinner',   icon: '🌙', hint: 'Evening' },
+  ];
+
+  const todayKey = () => new Date().toISOString().slice(0, 10);
+
+  function load() {
+    return JSON.parse(localStorage.getItem('dogFeeding') || '{"dogs":[],"records":{}}');
+  }
+  function save(data) {
+    localStorage.setItem('dogFeeding', JSON.stringify(data));
+  }
+
+  let state = load();
+  let selectedDog = state.dogs[0] || null;
+
+  // Today label
+  document.getElementById('today-label').textContent =
+    new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+  function renderDogBar() {
+    const bar = document.getElementById('dog-bar');
+    bar.innerHTML = '';
+    state.dogs.forEach(name => {
+      const chip = document.createElement('button');
+      chip.className = 'dog-chip' + (name === selectedDog ? ' active' : '');
+      chip.textContent = name;
+      chip.onclick = () => { selectedDog = name; render(); };
+      bar.appendChild(chip);
+    });
+    const addBtn = document.createElement('button');
+    addBtn.className = 'btn-add-dog';
+    addBtn.textContent = '+ Add Dog';
+    addBtn.onclick = openAddDog;
+    bar.appendChild(addBtn);
+  }
+
+  function getRecord(dog, dateKey) {
+    const key = dog + '::' + dateKey;
+    return state.records[key] || { morning: null, lunch: null, dinner: null };
+  }
+  function setRecord(dog, dateKey, rec) {
+    state.records[dog + '::' + dateKey] = rec;
+    save(state);
+  }
+
+  function toggleMeal(meal) {
+    const today = todayKey();
+    const rec = getRecord(selectedDog, today);
+    rec[meal] = rec[meal] ? null : new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    setRecord(selectedDog, today, rec);
+    render();
+  }
+
+  function render() {
+    renderDogBar();
+    const content = document.getElementById('main-content');
+    if (!selectedDog) {
+      content.innerHTML = `<div class="empty"><div class="icon">🐶</div><p>Add a dog to get started.</p></div>`;
+      return;
+    }
+
+    const today = todayKey();
+    const rec   = getRecord(selectedDog, today);
+    const fedCount = MEALS.filter(m => rec[m.key]).length;
+
+    // Meal rows
+    const mealRows = MEALS.map(m => {
+      const isFed = !!rec[m.key];
+      return `
+        <div class="meal-row">
+          <button class="meal-btn ${isFed ? 'fed' : ''}" onclick="toggleMeal('${m.key}')">
+            <div class="meal-left">
+              <span class="meal-icon">${m.icon}</span>
+              <div>
+                <div class="meal-label">${m.label}</div>
+                <div class="meal-time">${isFed ? 'Fed at ' + rec[m.key] : m.hint}</div>
+              </div>
+            </div>
+            <span class="meal-status">${isFed ? '✓ Done' : 'Tap to mark'}</span>
+          </button>
+          <button class="btn-undo ${isFed ? 'visible' : ''}" onclick="toggleMeal('${m.key}')" title="Undo">Undo</button>
+        </div>`;
+    }).join('');
+
+    // Dots summary
+    const dots = MEALS.map(m => `<div class="dot ${rec[m.key] ? 'fed' : ''}"></div>`).join('');
+
+    // History (last 7 days excluding today)
+    const historyRows = [];
+    for (let i = 1; i <= 7; i++) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const dk = d.toISOString().slice(0, 10);
+      const r  = getRecord(selectedDog, dk);
+      const anyFed = MEALS.some(m => r[m.key]);
+      if (!anyFed) continue;
+      const label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      const pills = MEALS.map(m =>
+        `<span class="pill ${r[m.key] ? 'fed' : ''}">${m.label.slice(0,3)}</span>`
+      ).join('');
+      historyRows.push(`
+        <div class="history-row">
+          <span class="history-date">${label}</span>
+          <div class="history-pills">${pills}</div>
+        </div>`);
+    }
+
+    const historySection = historyRows.length ? `
+      <div class="card">
+        <div class="history-title">Past 7 days</div>
+        ${historyRows.join('')}
+      </div>` : '';
+
+    content.innerHTML = `
+      <div class="card">
+        <div class="card-dog-name">
+          🐕 ${selectedDog}
+          <button class="btn-remove" onclick="removeDog('${selectedDog}')">Remove</button>
+        </div>
+        <div class="card-date">Today's feedings — ${fedCount} of 3 done</div>
+        <div class="meals">${mealRows}</div>
+        <div class="summary">${dots}</div>
+      </div>
+      ${historySection}`;
+  }
+
+  function openAddDog() {
+    document.getElementById('add-dog-form').classList.add('open');
+    document.getElementById('dog-name-input').focus();
+  }
+  function cancelAddDog() {
+    document.getElementById('add-dog-form').classList.remove('open');
+    document.getElementById('dog-name-input').value = '';
+  }
+  function confirmAddDog() {
+    const name = document.getElementById('dog-name-input').value.trim();
+    if (!name) return;
+    if (state.dogs.includes(name)) {
+      alert(`"${name}" is already in the list.`);
+      return;
+    }
+    state.dogs.push(name);
+    save(state);
+    selectedDog = name;
+    cancelAddDog();
+    render();
+  }
+  function removeDog(name) {
+    if (!confirm(`Remove ${name}? Their feeding history will be kept.`)) return;
+    state.dogs = state.dogs.filter(d => d !== name);
+    save(state);
+    selectedDog = state.dogs[0] || null;
+    render();
+  }
+
+  // Enter key in input
+  document.getElementById('dog-name-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') confirmAddDog();
+    if (e.key === 'Escape') cancelAddDog();
+  });
+
+  render();
+</script>
+</body>
+</html>
